@@ -1,0 +1,415 @@
+{
+  "window_days": 250,
+  "discount_rate": 0.04,
+  "cases": {
+    "distillate_crack": {
+      "name": "Distillate crack spread call, June 2027",
+      "unit": "USD/bbl",
+      "volume": 500000,
+      "ratio": 1.0,
+      "kind": "call",
+      "tickers": [
+        "HOM27.NYM",
+        "CLM27.NYM"
+      ],
+      "inputs": {
+        "asof": "2026-11-25",
+        "expiry": "2027-04-30",
+        "t": 0.4273972602739726,
+        "df": 0.9830494151028026,
+        "f1": 139.36860036849976,
+        "f2": 77.3499984741211,
+        "forward_spread": 62.01860189437866,
+        "strike": 62.0,
+        "s1": 0.26682532388937774,
+        "s2": 0.25329471869109704,
+        "rho": 0.8825512938015099,
+        "stats_1y": {
+          "window_days": 250,
+          "from": "2025-11-28",
+          "to": "2026-11-25",
+          "vol1": 0.26682532388937774,
+          "vol2": 0.25329471869109704,
+          "vol1_interval": [
+            0.24339013570512325,
+            0.29026051207363224
+          ],
+          "vol2_interval": [
+            0.23104791950398296,
+            0.27554151787821113
+          ],
+          "rho": 0.8825512938015099,
+          "rho_interval": [
+            0.8517460887868955,
+            0.9072761019082939
+          ],
+          "rho_5d": 0.8566655946817429,
+          "n_5d": 50,
+          "rho_10d": 0.8527534492651069,
+          "n_10d": 25
+        },
+        "stats_2y": {
+          "window_days": 500,
+          "from": "2024-11-29",
+          "to": "2026-11-25",
+          "vol1": 0.22044944073789915,
+          "vol2": 0.21107263759834222,
+          "vol1_interval": [
+            0.20677215871420265,
+            0.23412672276159566
+          ],
+          "vol2_interval": [
+            0.19797711790795497,
+            0.22416815728872946
+          ],
+          "rho": 0.896614252752411,
+          "rho_interval": [
+            0.8779519736584892,
+            0.9125557712976944
+          ],
+          "rho_5d": 0.8750018991008441,
+          "n_5d": 100,
+          "rho_10d": 0.8608516601848931,
+          "n_10d": 50
+        },
+        "history_days": 751
+      },
+      "prices": {
+        "exact": 5.626568734030929,
+        "kirk": 5.627308828209034,
+        "bjerksund_stensland": 5.623694591262761,
+        "bachelier": 5.630564356717129,
+        "monte_carlo": 5.626020308080708,
+        "monte_carlo_stderr": 0.0031682866733018745,
+        "monte_carlo_plain_stderr": 0.008160610968320001,
+        "monte_carlo_variance_ratio": 6.63431989005345,
+        "monte_carlo_gap_in_stderr": -0.17309858821882987,
+        "kirk_spread_vol": 0.15730708304559313,
+        "kirk_error": 0.0007400941781048331,
+        "kirk_error_pct": 0.013153561488168694,
+        "bjerksund_stensland_error": -0.0028741427681682197,
+        "bjerksund_stensland_error_pct": -0.051081625481346524,
+        "bachelier_error": 0.003995622686200129,
+        "bachelier_error_pct": 0.07101348752808402
+      },
+      "premium_usd": 2813284.3670154647,
+      "parameter_risk": {
+        "kirk_error": 0.0007400941781048331,
+        "rho_interval": [
+          0.8517460887868955,
+          0.9072761019082939
+        ],
+        "price_at_rho_low": 5.88399548889751,
+        "price_at_rho_high": 5.411025311060353,
+        "price_at_vol1_low": 4.882342483107164,
+        "price_at_vol1_high": 6.393221018594424,
+        "price_at_vol2_low": 5.9016345254683396,
+        "price_at_vol2_high": 5.374409079315056,
+        "price_with_2y_inputs": 4.528055472114122,
+        "price_at_rho_5d": 5.843654901927389,
+        "rho_half_range": 0.23648508891857833,
+        "vol1_half_range": 0.7554392677436303,
+        "vol2_half_range": 0.26361272307664185,
+        "window_change": -1.098513261916807,
+        "largest_input_half_range": 0.7554392677436303,
+        "input_error_over_kirk_error": 1020.7339688552767
+      },
+      "historical_var": {
+        "scenarios": 500,
+        "var_99_full_revaluation_usd": 647316.2174792353,
+        "var_99_delta_usd": 695386.0288521306,
+        "worst_day": "2026-03-23",
+        "worst_day_full_revaluation_usd": -1132275.0818723019,
+        "worst_day_delta_usd": -1296903.3352322353,
+        "worst_day_leg_moves": [
+          -0.06421813799349696,
+          -0.0506455044336418
+        ]
+      },
+      "stress": {
+        "worst_full_revaluation_usd": -2813284.346591869,
+        "best_full_revaluation_usd": 29152806.156492345,
+        "largest_delta_gamma_gap_usd": 16376928.43492046,
+        "largest_delta_only_gap_usd": 13721860.720937928
+      }
+    },
+    "gasoline_crack": {
+      "name": "Gasoline crack spread call, June 2027",
+      "unit": "USD/bbl",
+      "volume": 500000,
+      "ratio": 1.0,
+      "kind": "call",
+      "tickers": [
+        "RBM27.NYM",
+        "CLM27.NYM"
+      ],
+      "inputs": {
+        "asof": "2026-11-25",
+        "expiry": "2027-04-30",
+        "t": 0.4273972602739726,
+        "df": 0.9830494151028026,
+        "f1": 110.3591980934143,
+        "f2": 77.3499984741211,
+        "forward_spread": 33.00919961929321,
+        "strike": 33.0,
+        "s1": 0.24515828807673273,
+        "s2": 0.25329471869109704,
+        "rho": 0.9357833231894451,
+        "stats_1y": {
+          "window_days": 250,
+          "from": "2025-11-28",
+          "to": "2026-11-25",
+          "vol1": 0.24515828807673273,
+          "vol2": 0.25329471869109704,
+          "vol1_interval": [
+            0.2236261091506056,
+            0.26669046700285987
+          ],
+          "vol2_interval": [
+            0.23104791950398296,
+            0.27554151787821113
+          ],
+          "rho": 0.9357833231894451,
+          "rho_interval": [
+            0.9183344819591939,
+            0.9496019504809057
+          ],
+          "rho_5d": 0.9204676063473959,
+          "n_5d": 50,
+          "rho_10d": 0.931325128934742,
+          "n_10d": 25
+        },
+        "stats_2y": {
+          "window_days": 500,
+          "from": "2024-11-29",
+          "to": "2026-11-25",
+          "vol1": 0.20827366736692443,
+          "vol2": 0.21107263759834222,
+          "vol1_interval": [
+            0.19535180339143893,
+            0.22119553134240993
+          ],
+          "vol2_interval": [
+            0.19797711790795497,
+            0.22416815728872946
+          ],
+          "rho": 0.9385845894098185,
+          "rho_interval": [
+            0.9272076512290511,
+            0.9482311557031066
+          ],
+          "rho_5d": 0.9285840621650524,
+          "n_5d": 100,
+          "rho_10d": 0.9379050861800449,
+          "n_10d": 50
+        },
+        "history_days": 751
+      },
+      "prices": {
+        "exact": 2.857851964957613,
+        "kirk": 2.85615892933033,
+        "bjerksund_stensland": 2.854741718517931,
+        "bachelier": 2.8570093543758253,
+        "monte_carlo": 2.8586228314757447,
+        "monte_carlo_stderr": 0.002113481268734884,
+        "monte_carlo_plain_stderr": 0.004038584248103377,
+        "monte_carlo_variance_ratio": 3.6514174592890236,
+        "monte_carlo_gap_in_stderr": 0.3647378046520684,
+        "kirk_spread_vol": 0.10080469857802261,
+        "kirk_error": -0.0016930356272828462,
+        "kirk_error_pct": -0.059241543930283906,
+        "bjerksund_stensland_error": -0.0031102464396819407,
+        "bjerksund_stensland_error_pct": -0.10883161471689703,
+        "bachelier_error": -0.000842610581787806,
+        "bachelier_error_pct": -0.029484052782289702
+      },
+      "premium_usd": 1428925.9824788065,
+      "parameter_risk": {
+        "kirk_error": -0.0016930356272828462,
+        "rho_interval": [
+          0.9183344819591939,
+          0.9496019504809057
+        ],
+        "price_at_rho_low": 3.064095385778606,
+        "price_at_rho_high": 2.6831495691082976,
+        "price_at_vol1_low": 2.4129781839945696,
+        "price_at_vol1_high": 3.3545850680198455,
+        "price_at_vol2_low": 3.1059208815985047,
+        "price_at_vol2_high": 2.6614481072182476,
+        "price_with_2y_inputs": 2.4426759976640917,
+        "price_at_rho_5d": 3.039642268589711,
+        "rho_half_range": 0.19047290833515418,
+        "vol1_half_range": 0.4708034420126379,
+        "vol2_half_range": 0.2222363871901285,
+        "window_change": -0.41517596729352135,
+        "largest_input_half_range": 0.4708034420126379,
+        "input_error_over_kirk_error": 278.0824186010962
+      },
+      "historical_var": {
+        "scenarios": 500,
+        "var_99_full_revaluation_usd": 427060.04468820145,
+        "var_99_delta_usd": 465608.1500008685,
+        "worst_day": "2026-11-02",
+        "worst_day_full_revaluation_usd": -601460.8487380404,
+        "worst_day_delta_usd": -695302.6203052504,
+        "worst_day_leg_moves": [
+          -0.06088905558935842,
+          -0.05189522666298352
+        ]
+      },
+      "stress": {
+        "worst_full_revaluation_usd": -1428925.9824788065,
+        "best_full_revaluation_usd": 26254708.243188247,
+        "largest_delta_gamma_gap_usd": 30768940.323538497,
+        "largest_delta_only_gap_usd": 12730477.964902934
+      }
+    },
+    "lng_netback": {
+      "name": "US LNG netback call, TTF less 1.15 x Henry Hub, May 2027",
+      "unit": "USD/MMBtu",
+      "volume": 3400000,
+      "ratio": 1.15,
+      "kind": "call",
+      "tickers": [
+        "TTFK27.NYM",
+        "NGK27.NYM"
+      ],
+      "inputs": {
+        "asof": "2026-11-25",
+        "expiry": "2027-03-31",
+        "t": 0.3452054794520548,
+        "df": 0.9862866769958276,
+        "f1": 20.430485571621144,
+        "f2": 2.8485499978065487,
+        "forward_spread": 17.581935573814597,
+        "strike": 17.5,
+        "s1": 0.49226581627243077,
+        "s2": 0.17107575247294612,
+        "rho": 0.22582835617290645,
+        "stats_1y": {
+          "window_days": 250,
+          "from": "2025-11-28",
+          "to": "2026-11-25",
+          "vol1": 0.49226581627243077,
+          "vol2": 0.17107575247294612,
+          "vol1_interval": [
+            0.4490302572450467,
+            0.5355013752998148
+          ],
+          "vol2_interval": [
+            0.1560502204337586,
+            0.18610128451213365
+          ],
+          "rho": 0.22582835617290645,
+          "rho_interval": [
+            0.10469240378411339,
+            0.3403612544766183
+          ],
+          "rho_5d": 0.14102064175982046,
+          "n_5d": 50,
+          "rho_10d": 0.12327437171609278,
+          "n_10d": 25
+        },
+        "stats_2y": {
+          "window_days": 500,
+          "from": "2024-11-29",
+          "to": "2026-11-25",
+          "vol1": 0.374010860063082,
+          "vol2": 0.15173845432702657,
+          "vol1_interval": [
+            0.35080621052582134,
+            0.39721550960034263
+          ],
+          "vol2_interval": [
+            0.1423241885129526,
+            0.16115272014110055
+          ],
+          "rho": 0.17404646352898576,
+          "rho_interval": [
+            0.08769268375308367,
+            0.25780391792651874
+          ],
+          "rho_5d": 0.09976414828075371,
+          "n_5d": 100,
+          "rho_10d": 0.14095347860851637,
+          "n_10d": 50
+        },
+        "history_days": 1327,
+        "fx": {
+          "eurusd": 1.0935,
+          "leg1_native": 63.750999450683594,
+          "vol_leg1_eur": 0.5054263232959512,
+          "vol_leg1_usd": 0.49226581627243077,
+          "vol_eurusd": 0.05581967490899716,
+          "rho_leg1_eurusd": -0.2879191194330937
+        }
+      },
+      "prices": {
+        "exact": 2.330311702944236,
+        "kirk": 2.330321354201274,
+        "bjerksund_stensland": 2.3303020413163775,
+        "bachelier": 2.3428476426070706,
+        "monte_carlo": 2.329683892203079,
+        "monte_carlo_stderr": 0.0008843799686682438,
+        "monte_carlo_plain_stderr": 0.003683729953374845,
+        "monte_carlo_variance_ratio": 17.34993198243086,
+        "monte_carlo_gap_in_stderr": -0.7098880157840174,
+        "kirk_spread_vol": 0.4874162142632,
+        "kirk_error": 9.651257038001404e-06,
+        "kirk_error_pct": 0.0004141616345061267,
+        "bjerksund_stensland_error": -9.661627858648103e-06,
+        "bjerksund_stensland_error_pct": -0.00041460667456808903,
+        "bachelier_error": 0.012535939662834394,
+        "bachelier_error_pct": 0.5379511954128643
+      },
+      "premium_usd": 7923059.790010403,
+      "parameter_risk": {
+        "kirk_error": 9.651257038001404e-06,
+        "rho_interval": [
+          0.10469240378411339,
+          0.3403612544766183
+        ],
+        "price_at_rho_low": 2.343956175882049,
+        "price_at_rho_high": 2.3173177160784086,
+        "price_at_vol1_low": 2.1286943695789966,
+        "price_at_vol1_high": 2.5316080695734593,
+        "price_at_vol2_low": 2.332087478113072,
+        "price_at_vol2_high": 2.3285778245540287,
+        "price_with_2y_inputs": 1.7855707180517513,
+        "price_at_rho_5d": 2.339874873001398,
+        "rho_half_range": 0.013319229901820107,
+        "vol1_half_range": 0.20145684999723135,
+        "vol2_half_range": 0.0017548267795215455,
+        "window_change": -0.5447409848924849,
+        "largest_input_half_range": 0.20145684999723135,
+        "input_error_over_kirk_error": 20873.638449789887
+      },
+      "historical_var": {
+        "scenarios": 500,
+        "var_99_full_revaluation_usd": 2075425.2781904372,
+        "var_99_delta_usd": 2240632.2332931003,
+        "worst_day": "2026-03-10",
+        "worst_day_full_revaluation_usd": -3498443.3791948147,
+        "worst_day_delta_usd": -4037429.716845092,
+        "worst_day_leg_moves": [
+          -0.1116535330507804,
+          -0.007818677967197152
+        ]
+      },
+      "stress": {
+        "worst_full_revaluation_usd": -7285743.021414086,
+        "best_full_revaluation_usd": 17332140.655781996,
+        "largest_delta_gamma_gap_usd": 1048242.8391912878,
+        "largest_delta_only_gap_usd": 5578509.017915862
+      }
+    }
+  },
+  "generic": {
+    "grid_rows": 576,
+    "max_abs_kirk_error_pct_atm_1y": 0.35059321300390694,
+    "max_abs_kirk_error_pct_otm_1y": 663.0224019248795,
+    "max_abs_bjst_error_pct_otm_1y": 666.8808099637805,
+    "share_of_grid_kirk_within_1pct": 0.8142361111111112,
+    "share_of_grid_bjst_within_1pct": 0.8975694444444444
+  }
+}
