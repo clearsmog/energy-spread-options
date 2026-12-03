@@ -3,14 +3,14 @@ name = "energy-spread-options"
 version = "0.1.0"
 description = "Spread option pricing, model review and risk for oil crack spreads and gas netback spreads"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 dependencies = [
-    "matplotlib>=3.11.2",
-    "numpy>=2.5.5",
-    "pandas>=3.1.1",
-    "requests>=2.34.2",
-    "scipy>=1.18.1",
-    "yfinance>=1.8.0",
+    "matplotlib>=3.9.2",
+    "numpy>=2.1.0",
+    "pandas>=2.2.3",
+    "requests>=2.31.0",
+    "scipy>=1.14.1",
+    "yfinance>=0.2.58",
 ]
 
 [build-system]
@@ -19,8 +19,8 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "pytest>=9.2.0",
-    "quantlib>=1.44",
+    "pytest>=8.0.0",
+    "quantlib>=1.43",
 ]
 
 [tool.pytest.ini_options]
