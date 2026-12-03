@@ -245,6 +245,28 @@ def historical_var(p: dict, case: Case, returns: pd.DataFrame) -> dict:
     }
 
 
+def fx_forward_sensitivity(p: dict, case: Case, rate_gap: float = 0.01) -> dict:
+    """What converting the EUR leg at spot EUR/USD leaves out, per point of rate gap.
+
+    The forward of a EUR futures price paid in USD at expiry is the futures
+    price times the EUR/USD forward, spot x exp((r_usd - r_eur) T). No interest
+    rates are among the inputs, so the effect is reported for a gap of
+    ``rate_gap`` (one percentage point), with the strike held.
+    """
+    a = (p["strike"], p["s1"], p["s2"], p["rho"], p["t"], p["df"], case.kind)
+    f1 = p["f1"] * exp(rate_gap * p["t"])
+    base = exact(p["f1"], p["f2"], *a)
+    moved = exact(f1, p["f2"], *a)
+    return {
+        "rate_gap": rate_gap,
+        "f1_change": f1 - p["f1"],
+        "f1_change_pct": 100 * (f1 / p["f1"] - 1),
+        "price_change": moved - base,
+        "price_change_pct": 100 * (moved - base) / base,
+        "premium_change_usd": (moved - base) * case.volume,
+    }
+
+
 def correlation_stress(p: dict, case: Case) -> pd.DataFrame:
     rows = []
     for rho in (0.0, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99):
@@ -377,6 +399,8 @@ def main() -> None:
                 ),
             },
         }
+        if case.leg1_in_eur_mwh:
+            summary["cases"][case.key]["fx_forward_per_rate_point"] = fx_forward_sensitivity(p, case)
     summary["generic"] = generic_review()
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2, default=float) + "\n")
 

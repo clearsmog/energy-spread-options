@@ -545,6 +545,14 @@
         "best_full_revaluation_usd": 17332140.655781996,
         "largest_delta_gamma_gap_usd": 1048242.8391912878,
         "largest_delta_only_gap_usd": 5578509.017915862
+      },
+      "fx_forward_per_rate_point": {
+        "rate_gap": 0.01,
+        "f1_change": 0.0706490276707612,
+        "f1_change_pct": 0.3458019997767181,
+        "price_change": 0.03935997040896666,
+        "price_change_pct": 1.6890431593008455,
+        "premium_change_usd": 133823.89939048665
       }
     }
   },

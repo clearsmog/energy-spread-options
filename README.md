@@ -11,7 +11,7 @@ transactions built from public futures prices:
 3. **US LNG netback** – TTF less 1.15 × Henry Hub, May 2027 futures, call.
 
 Personal build, public data only, invented deal terms. Built with AI coding agents
-(Claude Code). 95 pytest tests. The Kirk functions also ship as an Excel VBA module.
+(Claude Code). 106 pytest tests. The Kirk functions also ship as an Excel VBA module.
 
 ## Results at a glance
 
@@ -268,7 +268,11 @@ That guard was added after the Excel check and has not been run in Excel.
 - Historical vols and correlation, not implied ones. Section 4 shows how much that matters.
 - European exercise on futures prices at one date. Options settled on monthly average
   prices and multi-month strips are not covered.
-- Deterministic conversion of TTF at the day's ECB rate; no forward FX curve.
+- TTF is converted at the day's spot ECB rate, not at the EUR/USD forward for the expiry
+  date, which is spot × exp((r_USD − r_EUR) × T). The inputs hold no interest rates, so
+  the adjustment is not applied. For each percentage point of USD rates above EUR rates
+  it would raise the TTF leg by 0.35% (0.07 USD/MMBtu) and the netback premium by 1.7%
+  (USD 0.13m), strike held. The crack spreads are in USD on both legs and are not affected.
 - The flat 4% discount rate is an assumption. Deal terms are invented.
 - VaR holds vols, correlation and time fixed and uses 500 days. The older scenarios are
   moves of the same contracts further from expiry and in a calmer period (section 4), so
@@ -280,7 +284,7 @@ That guard was added after the Excel check and has not been run in Excel.
 
 ```bash
 uv sync
-uv run pytest                              # 95 tests, needs QuantLib (dev dependency)
+uv run pytest                              # 106 tests, needs QuantLib (dev dependency)
 uv run python scripts/run_review.py --refresh --asof 2026-11-25   # fetch prices, write output/
 uv run python scripts/figures.py           # docs/img/*.svg
 uv run python scripts/vba_vectors.py       # tests/vba_vectors.csv
