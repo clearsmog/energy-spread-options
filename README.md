@@ -263,12 +263,13 @@ the holder owns. For a short position the sign flips and delta-only understates 
 
 `vba/SpreadOptions.bas` has `KirkSpread`, `KirkSpreadVol`, `KirkDelta1`, `KirkDelta2`,
 `KirkCorrSens` and `MargrabeSpread` as worksheet functions. Checked in Excel for Mac
-16.115 against `tests/vba_vectors.csv` (8 cases, calls and puts, price and three
-sensitivities): largest difference from the Python values **5e-13**.
+16.115.3 against `tests/vba_vectors.csv` (8 cases, calls and puts, price and three
+sensitivities, 32 values): largest difference from the Python values **4.9e-13**.
 
-With zero spread volatility `KirkSpread` returns the intrinsic value, as `kirk` does. The
-three sensitivity functions return `#NUM!` there, where `kirk_greeks` raises an error.
-That guard was added after the Excel check and has not been run in Excel.
+With zero spread volatility or T = 0, `KirkSpread` returns the intrinsic value, as `kirk`
+does, and the three sensitivity functions return `#NUM!`, where `kirk_greeks` raises an
+error. In the same Excel check, the first test case with both vols at zero and again with
+T = 0 gave 0.018677, which is 0.983 × (139.369 − 77.35 − 62), and `#NUM!` three times.
 
 ## Limitations
 
