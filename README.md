@@ -257,6 +257,10 @@ the holder owns. For a short position the sign flips and delta-only understates 
 16.115 against `tests/vba_vectors.csv` (8 cases, calls and puts, price and three
 sensitivities): largest difference from the Python values **5e-13**.
 
+With zero spread volatility `KirkSpread` returns the intrinsic value, as `kirk` does. The
+three sensitivity functions return `#NUM!` there, where `kirk_greeks` raises an error.
+That guard was added after the Excel check and has not been run in Excel.
+
 ## Limitations
 
 - Lognormal legs with constant volatility: no smile, no jumps, no term structure of

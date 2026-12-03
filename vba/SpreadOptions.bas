@@ -12,6 +12,8 @@ Attribute VB_Name = "SpreadOptions"
 '   =MargrabeSpread(F1, F2, vol1, vol2, rho, T, df, "call")
 '
 ' The same formulas as src/energy_spread_options/pricing.py and greeks.py.
+' With zero spread volatility or T = 0, KirkSpread returns the intrinsic value
+' and the three sensitivities return #NUM!, where kirk_greeks raises an error.
 ' tests/vba_vectors.csv holds the Python values to compare against.
 ' Written for Excel on Windows and Mac.
 Option Explicit
@@ -80,6 +82,10 @@ Public Function KirkDelta1(ByVal F1 As Double, ByVal F2 As Double, ByVal K As Do
     End If
     a = F2 + K
     sd = KirkSpreadVol(F2, K, vol1, vol2, rho) * Sqr(T)
+    If sd <= 0 Then
+        KirkDelta1 = CVErr(xlErrNum)
+        Exit Function
+    End If
     d1 = (Log(F1 / a) + 0.5 * sd * sd) / sd
     KirkDelta1 = df * Phi(d1)
     If IsPut(optionKind) Then KirkDelta1 = KirkDelta1 - df
@@ -101,6 +107,10 @@ Public Function KirkDelta2(ByVal F1 As Double, ByVal F2 As Double, ByVal K As Do
     w = F2 / a
     sig = KirkSpreadVol(F2, K, vol1, vol2, rho)
     sd = sig * Sqr(T)
+    If sd <= 0 Then
+        KirkDelta2 = CVErr(xlErrNum)
+        Exit Function
+    End If
     d1 = (Log(F1 / a) + 0.5 * sd * sd) / sd
     d2 = d1 - sd
     vs = df * F1 * PhiDensity(d1) * Sqr(T)
@@ -123,6 +133,10 @@ Public Function KirkCorrSens(ByVal F1 As Double, ByVal F2 As Double, ByVal K As 
     w = F2 / a
     sig = KirkSpreadVol(F2, K, vol1, vol2, rho)
     sd = sig * Sqr(T)
+    If sd <= 0 Then
+        KirkCorrSens = CVErr(xlErrNum)
+        Exit Function
+    End If
     d1 = (Log(F1 / a) + 0.5 * sd * sd) / sd
     KirkCorrSens = -df * F1 * PhiDensity(d1) * Sqr(T) * vol1 * vol2 * w / sig / 100
 End Function
