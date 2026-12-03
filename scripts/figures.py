@@ -31,7 +31,8 @@ THEMES = {
                  s=["#60a5fa", "#fb923c", "#34d399"], ref="#6e7681",
                  cmap=["#60a5fa", "#0d1117", "#fb923c"], cell="#e6edf3"),
 }
-plt.rcParams.update({"svg.fonttype": "path", "font.family": "sans-serif",
+# a fixed salt makes the element ids in the SVG the same on every run
+plt.rcParams.update({"svg.fonttype": "path", "svg.hashsalt": "energy-spread-options", "font.family": "sans-serif",
                      "font.sans-serif": ["Inter", "Helvetica Neue", "Arial", "DejaVu Sans"]})
 
 LABELS = {
@@ -61,7 +62,9 @@ def title(ax, t, text, sub=None):
 
 
 def save(fig, name, theme):
-    fig.savefig(IMG / f"{name}-{theme}.svg", facecolor=fig.get_facecolor(), bbox_inches="tight")
+    # no creation date in the file: unchanged inputs give byte-identical figures
+    fig.savefig(IMG / f"{name}-{theme}.svg", facecolor=fig.get_facecolor(), bbox_inches="tight",
+                metadata={"Date": None})
     plt.close(fig)
 
 
