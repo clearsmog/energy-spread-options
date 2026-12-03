@@ -11,17 +11,17 @@ transactions built from public futures prices:
 3. **US LNG netback** – TTF less 1.15 × Henry Hub, May 2027 futures, call.
 
 Personal build, public data only, invented deal terms. Built with AI coding agents
-(Claude Code). 106 pytest tests. The Kirk functions also ship as an Excel VBA module.
+(Claude Code). 108 pytest tests. The Kirk functions also ship as an Excel VBA module.
 
 ## Results at a glance
 
 | Question | Answer |
 |---|---|
 | Is the benchmark right? | The one-dimensional integral matches QuantLib's integration engine to **1e-7** and Monte Carlo to within **1 standard error** on all three trades |
-| Is Kirk good enough at the money? | Yes. Error is **0.01%**, **0.06%** and **0.0004%** of the price on the three trades |
+| Is Kirk good enough at the money? | Yes. Error is **0.01%**, **0.06%** and **0.0006%** of the price on the three trades |
 | Where does Kirk fail? | Out of the money at high correlation. On the distillate crack the error is **+4.0%** at a strike 1.25 × the forward spread, **+15%** at 1.5 × and **+72%** at 2 ×. Bjerksund-Stensland is **0.3%** low at 1.25 × and **1.4%** low at 1.5 × |
 | What does Kirk do to correlation? | Exact prices at one flat correlation of 0.883 read back through Kirk as **0.876 to 0.940** across strikes: a skew that is not in the model |
-| What matters more than the formula? | The inputs. The 95% sampling interval of the long-leg volatility moves the price by **±13%**, **±16%** and **±9%**; one or two years of history changes it by **20%**, **15%** and **23%** |
+| What matters more than the formula? | The inputs. The 95% sampling interval of the long-leg volatility moves the price by **±13%**, **±16%** and **±9%**; one or two years of history changes it by **20%**, **15%** and **24%** |
 | What is the LNG netback option, in risk terms? | A TTF option. Henry Hub × 1.15 is 14% of the TTF price, so correlation and Henry Hub volatility move the price by under **1%** |
 | Does delta-gamma work for stress? | No. On the crack options a ±10% move in each leg leaves delta-gamma up to **USD 0.6m** and **USD 1.7m** away from full revaluation, on premiums of USD 2.8m and 1.4m |
 | A common mistake | The short-leg delta is not −N(d2) when the strike is not zero. On the distillate crack the textbook form gives −0.472, Kirk's full delta −0.489 and the exact integral −0.494: the textbook form leaves out **3.6%** of Kirk's own crude hedge and **4.5%** of the exact one |
@@ -55,18 +55,27 @@ volatility, so every pricer takes h × F2 as its second future.
 | Series | Source | Use |
 |---|---|---|
 | Single-contract daily closes: `HOM27.NYM`, `RBM27.NYM`, `CLM27.NYM`, `TTFK27.NYM`, `NGK27.NYM` | Yahoo Finance, fetched at run time into `data/raw` (not committed: Yahoo's terms do not allow redistribution) | Forward prices, vols, correlation |
-| EUR/USD | [ECB euro reference rates](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip) | TTF from EUR/MWh to USD/MMBtu (1 MWh = 3.412142 MMBtu) |
+| EUR/USD futures daily closes: `6EH27.CME`, `6EM27.CME` | Yahoo Finance, same path | EUR/USD forward for the netback expiry: TTF from EUR/MWh to USD/MMBtu (1 MWh = 3.412142 MMBtu) |
+| EUR/USD spot | [ECB euro reference rates](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip) | Comparison with the forward only |
 
 Each series is one delivery month, so there is no roll in the returns. Products are
 converted from USD/gallon at 42 gallons a barrel. Valuation date 25 November 2026.
 Volatilities and correlation are **historical**, from the last 250 daily log returns of
 those same contracts. No free source of implied volatility for these options was found.
 
+TTF is converted at the EUR/USD forward for the option's expiry, which makes the long leg
+the USD forward price of TTF. The forward is read from the CME EUR/USD futures either side
+of 31 March 2027: March 2027 (last trading day 15 March, 1.1034 on the valuation date) and
+June 2027 (14 June, 1.1078), interpolated in the log by calendar days to **1.1041**. The
+two futures put USD rates 1.6 points a year above EUR rates. The ECB spot fixing that day
+was 1.0935, so the forward is 0.97% above it. The rate gap accounts for 0.57% of that. The
+rest is the move in EUR/USD between the ECB fixing at 14:15 CET and the futures close.
+
 | Trade | Long leg | Short leg | Forward spread | Strike | Expiry | Vols | Correlation | Volume |
 |---|---|---|---|---|---|---|---|---|
 | Distillate crack | 139.37 | 77.35 | 62.02 USD/bbl | 62.00 | 30 Apr 2027 | 26.7% / 25.3% | 0.883 | 500,000 bbl |
 | Gasoline crack | 110.36 | 77.35 | 33.01 USD/bbl | 33.00 | 30 Apr 2027 | 24.5% / 25.3% | 0.936 | 500,000 bbl |
-| LNG netback | 20.43 | 2.85 (1.15 × 2.48) | 17.58 USD/MMBtu | 17.50 | 31 Mar 2027 | 49.2% / 17.1% | 0.226 | 3,400,000 MMBtu |
+| LNG netback | 20.63 | 2.85 (1.15 × 2.48) | 17.78 USD/MMBtu | 17.75 | 31 Mar 2027 | 50.0% / 17.1% | 0.234 | 3,400,000 MMBtu |
 
 Each trade is a European option on the spread of two futures of one delivery month: June
 2027 for the cracks, May 2027 for the netback. It expires on the date in the table, before
@@ -89,7 +98,7 @@ an assumption.
 | Identities | put-call parity; call(F1, F2, K) = put(F2, F1, −K); prices scale with (F1, F2, K); the price falls as correlation or strike rises |
 | Domain | F2 + K ≤ 0 raises an error in Kirk and is priced by the integral; ρ = 1 is handled |
 
-The control variate cuts Monte Carlo variance by **6.6 ×**, **3.7 ×** and **17 ×** on the
+The control variate cuts Monte Carlo variance by **6.6 ×**, **3.7 ×** and **18 ×** on the
 three trades. It works best where the strike is small against the option's volatility.
 
 ## 2. Where Kirk fails
@@ -136,7 +145,7 @@ Price per unit and error against the exact integral:
 |---|---|---|---|---|---|
 | Distillate crack | 5.627 USD/bbl | USD 2.81m | +0.013% | −0.051% | +0.07% |
 | Gasoline crack | 2.858 USD/bbl | USD 1.43m | −0.059% | −0.109% | −0.03% |
-| LNG netback | 2.330 USD/MMBtu | USD 7.92m | +0.0004% | −0.0004% | +0.54% |
+| LNG netback | 2.366 USD/MMBtu | USD 8.05m | +0.0006% | −0.0004% | +0.43% |
 
 At the money, any of the formulas would do. Kirk's error by strike on the distillate crack:
 
@@ -170,7 +179,7 @@ normal returns assumed, so the true intervals are wider), as a share of the pric
 |---|---|---|---|---|---|
 | Distillate crack | 0.013% | 4.2% (0.85 to 0.91) | 13.4% | 4.7% | −19.5% |
 | Gasoline crack | 0.059% | 6.7% (0.92 to 0.95) | 16.5% | 7.8% | −14.5% |
-| LNG netback | 0.0004% | 0.6% (0.10 to 0.34) | 8.6% | 0.1% | −23.4% |
+| LNG netback | 0.0006% | 0.6% (0.11 to 0.35) | 8.7% | 0.1% | −23.5% |
 
 The choice of window moves the price more than anything else, because one-year vols sit
 well above two-year vols. Two effects are mixed in that gap. 2026 was a volatile year, and
@@ -180,12 +189,12 @@ expiry. Annualised vol of each contract by half-year:
 
 | Half-year to | ULSD | RBOB | WTI | TTF | Henry Hub |
 |---|---|---|---|---|---|
-| 31 May 2024 | 13.8% | 15.0% | 11.3% | 18.9% | 15.9% |
-| 27 Nov 2024 | 17.4% | 18.8% | 16.0% | 15.9% | 12.7% |
-| 30 May 2025 | 15.7% | 17.1% | 16.4% | 21.9% | 15.5% |
-| 26 Nov 2025 | 16.5% | 15.5% | 15.1% | 15.9% | 9.6% |
-| 29 May 2026 | 25.8% | 23.6% | 24.6% | 55.2% | 17.0% |
-| 25 Nov 2026 | 27.6% | 25.4% | 26.1% | 42.6% | 17.3% |
+| 31 May 2024 | 13.8% | 15.0% | 11.3% | 19.1% | 15.9% |
+| 27 Nov 2024 | 17.4% | 18.8% | 16.0% | 15.6% | 12.7% |
+| 30 May 2025 | 15.7% | 17.1% | 16.4% | 23.0% | 15.5% |
+| 26 Nov 2025 | 16.5% | 15.5% | 15.1% | 15.5% | 9.6% |
+| 29 May 2026 | 25.8% | 23.6% | 24.6% | 56.3% | 17.0% |
+| 25 Nov 2026 | 27.6% | 25.4% | 26.1% | 43.0% | 17.3% |
 
 Vols show no trend over the first four half-years and step up in the last two. That points
 to the calendar more than to maturity, but one contract cannot separate the two, and the
@@ -195,13 +204,13 @@ Asynchronous closes are a second input question for the netback, since TTF and H
 trade in different time zones. This sample shows no sign of it. The correlation is 0.23 on
 daily returns (standard error 0.06), 0.21 on overlapping 5-day returns (0.14) and 0.22 on
 overlapping 10-day returns (0.19). The correlation of TTF with Henry Hub's move one day
-earlier is +0.08 and with its move one day later −0.10 (0.06). None of these differences
+earlier is +0.06 and with its move one day later −0.10 (0.06). None of these differences
 is significant, and the price barely reacts to correlation, which is the point of the
 next section.
 
-Converting TTF at the daily ECB rate folds EUR/USD into the long leg. Its vol is 50.5%
-in EUR/MWh and 49.2% in USD/MMBtu; EUR/USD vol is 5.6% with a correlation of −0.29 to
-TTF. The currency effect is about one vol point.
+Converting TTF at the EUR/USD forward folds the exchange rate into the long leg. Its vol
+is 50.5% in EUR/MWh and 50.0% in USD/MMBtu; the forward's vol is 5.3% with a correlation
+of −0.15 to TTF. The currency effect is about half a vol point.
 
 ## 5. Greeks, stress and VaR
 
@@ -210,9 +219,9 @@ and the correlation sensitivity are for the whole position:
 
 | Greek | Distillate crack | Gasoline crack | LNG netback |
 |---|---|---|---|
-| Delta, long leg | +0.517 | +0.509 | +0.555 |
-| Delta, short leg | −0.494 | −0.494 | −0.449 |
-| Vega, long leg, per vol point | USD 162k | USD 110k | USD 158k |
+| Delta, long leg | +0.517 | +0.509 | +0.552 |
+| Delta, short leg | −0.494 | −0.494 | −0.445 |
+| Vega, long leg, per vol point | USD 162k | USD 110k | USD 160k |
 | Vega, short leg, per vol point | −USD 59k | −USD 50k | −USD 4k |
 | Correlation, per 0.01 | −USD 43k | −USD 61k | −USD 4k |
 | Cross-gamma | negative | negative | negative |
@@ -245,7 +254,7 @@ revaluation:
 |---|---|---|---|---|
 | Distillate crack | USD 0.65m | USD 0.70m | 23 Mar 2026 | USD 1.13m |
 | Gasoline crack | USD 0.43m | USD 0.47m | 2 Nov 2026 | USD 0.60m |
-| LNG netback | USD 2.08m | USD 2.24m | 10 Mar 2026 | USD 3.50m |
+| LNG netback | USD 2.08m | USD 2.24m | 10 Mar 2026 | USD 3.60m |
 
 Delta-only VaR overstates the loss of a long option by 7% to 9%: it ignores the gamma
 the holder owns. For a short position the sign flips and delta-only understates it.
@@ -268,11 +277,13 @@ That guard was added after the Excel check and has not been run in Excel.
 - Historical vols and correlation, not implied ones. Section 4 shows how much that matters.
 - European exercise on futures prices at one date. Options settled on monthly average
   prices and multi-month strips are not covered.
-- TTF is converted at the day's spot ECB rate, not at the EUR/USD forward for the expiry
-  date, which is spot × exp((r_USD − r_EUR) × T). The inputs hold no interest rates, so
-  the adjustment is not applied. For each percentage point of USD rates above EUR rates
-  it would raise the TTF leg by 0.35% (0.07 USD/MMBtu) and the netback premium by 1.7%
-  (USD 0.13m), strike held. The crack spreads are in USD on both legs and are not affected.
+- The EUR/USD forward is interpolated between two futures prices, which assumes a constant
+  interest-rate gap between their last trading days, and the futures closes are not taken
+  at the same time as the TTF close. The forward of TTF paid in USD is the TTF futures
+  price times the EUR/USD forward, with no covariance term. Against conversion
+  at the ECB spot fixing, the forward raises the TTF leg by 0.97% (0.20 USD/MMBtu) and the
+  netback premium by 4.8% (USD 0.37m) at the same strike. The crack spreads are in USD on
+  both legs.
 - The flat 4% discount rate is an assumption. Deal terms are invented.
 - VaR holds vols, correlation and time fixed and uses 500 days. The older scenarios are
   moves of the same contracts further from expiry and in a calmer period (section 4), so
@@ -284,7 +295,7 @@ That guard was added after the Excel check and has not been run in Excel.
 
 ```bash
 uv sync
-uv run pytest                              # 106 tests, needs QuantLib (dev dependency)
+uv run pytest                              # 108 tests, needs QuantLib (dev dependency)
 uv run python scripts/run_review.py --refresh --asof 2026-11-25   # fetch prices, write output/
 uv run python scripts/figures.py           # docs/img/*.svg
 uv run python scripts/vba_vectors.py       # tests/vba_vectors.csv

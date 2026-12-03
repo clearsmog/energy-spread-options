@@ -14,7 +14,7 @@ import pytest
 from scipy.stats import norm
 
 from energy_spread_options import cases
-from energy_spread_options.cases import CASES, Case, leg_prices
+from energy_spread_options.cases import CASES, EURUSD_FUTURES, Case, eurusd_forward, leg_prices
 
 spec = importlib.util.spec_from_file_location(
     "run_review", Path(__file__).resolve().parents[1] / "scripts" / "run_review.py"
@@ -44,22 +44,51 @@ def test_product_leg_is_converted_from_usd_per_gallon_at_42_gallons_a_barrel(mon
     assert frame.spread.tolist() == pytest.approx([35.0, 34.0, 54.0])
 
 
-def test_ttf_leg_is_converted_from_eur_per_mwh_and_the_ratio_scales_the_short_leg(monkeypatch):
-    # no ECB fixing on the 24th: the rate of the 23rd carries forward
-    fx = pd.Series([1.10, 1.08], pd.to_datetime(["2026-11-23", "2026-11-25"]))
-    fake_closes(monkeypatch, {"ONE": pd.Series([30.0, 30.0, 30.0], DAYS), "TWO": pd.Series([3.0, 3.0, 3.0], DAYS)}, fx)
-    frame = leg_prices(case(ratio=1.15, leg1_in_eur_mwh=True))
-    # 30 EUR/MWh x 1.10 USD/EUR = 33 USD/MWh; / 3.412142 MMBtu/MWh = 9.6713442758 USD/MMBtu
-    # 30 x 1.08 = 32.4; / 3.412142 = 9.4955016526
-    assert frame.leg1.tolist() == pytest.approx([9.6713442758, 9.6713442758, 9.4955016526], abs=1e-9)
-    assert frame.eurusd.tolist() == [1.10, 1.10, 1.08]
+def fx_futures(near: list, far: list, days=DAYS) -> dict:
+    return {"6EH27.CME": pd.Series(near, days, name="6EH27.CME"), "6EM27.CME": pd.Series(far, days, name="6EM27.CME")}
+
+
+def test_eurusd_forward_interpolates_the_two_futures_in_the_log_by_calendar_days(monkeypatch):
+    fake_closes(monkeypatch, fx_futures([1.10] * 3, [1.12] * 3))
+    # 15 Mar to 31 Mar 2027 is 16 of the 91 days to 14 Jun: 1.10^(75/91) x 1.12^(16/91) = 1.1034904238
+    assert eurusd_forward(date(2027, 3, 31)).tolist() == pytest.approx([1.1034904238] * 3, abs=1e-9)
+    assert eurusd_forward(date(2027, 3, 15)).tolist() == pytest.approx([1.10] * 3)
+    assert eurusd_forward(date(2027, 6, 14)).tolist() == pytest.approx([1.12] * 3)
+    with pytest.raises(ValueError):
+        eurusd_forward(date(2027, 6, 15))
+
+
+def test_ttf_leg_is_converted_at_the_eurusd_forward_and_the_ratio_scales_the_short_leg(monkeypatch):
+    days = pd.to_datetime(["2026-11-20", "2026-11-23", "2026-11-24", "2026-11-25"])
+    closes = {"ONE": pd.Series([30.0] * 4, days), "TWO": pd.Series([3.0] * 4, days)}
+    # the futures start on the 23rd and have no close on the 24th: the 20th is dropped, the 24th uses the 23rd
+    closes |= fx_futures([1.10, 1.21], [1.12, 1.21], days[[1, 3]])
+    spot = pd.Series([1.10, 1.08], days[[0, 3]])  # ECB fixings; the 20th carries forward
+    fake_closes(monkeypatch, closes, spot)
+    frame = leg_prices(case(ratio=1.15, leg1_in_eur_mwh=True, expiry=date(2027, 3, 31)))
+    assert frame.index.tolist() == days[1:].tolist()
+    # 30 EUR/MWh x 1.1034904238 USD/EUR / 3.412142 MMBtu/MWh = 9.7020325400 USD/MMBtu
+    # 30 x 1.21 = 36.3; / 3.412142 = 10.6384787034
+    assert frame.eurusd_forward.tolist() == pytest.approx([1.1034904238, 1.1034904238, 1.21], abs=1e-9)
+    assert frame.leg1.tolist() == pytest.approx([9.7020325400, 9.7020325400, 10.6384787034], abs=1e-9)
+    # at spot: 30 x 1.10 = 33; / 3.412142 = 9.6713442758, and 30 x 1.08 = 32.4; / 3.412142 = 9.4955016526
+    assert frame.leg1_spot_fx.tolist() == pytest.approx([9.6713442758, 9.6713442758, 9.4955016526], abs=1e-9)
     assert frame.leg2.tolist() == pytest.approx([3.45, 3.45, 3.45])  # 1.15 x 3.0
-    assert frame.spread.iloc[0] == pytest.approx(6.2213442758, abs=1e-9)
+    assert frame.spread.iloc[0] == pytest.approx(6.2520325400, abs=1e-9)
 
 
 def test_leg_prices_keeps_only_days_both_contracts_traded(monkeypatch):
     fake_closes(monkeypatch, {"ONE": pd.Series([2.0, 2.1, 2.2], DAYS), "TWO": pd.Series([70.0, 72.0], DAYS[[0, 2]])})
     assert leg_prices(case()).index.tolist() == DAYS[[0, 2]].tolist()
+
+
+def test_the_eurusd_futures_bracket_the_netback_expiry():
+    # last trading day: two business days before the third Wednesday (17 Mar and 16 Jun 2027)
+    assert EURUSD_FUTURES == (("6EH27.CME", date(2027, 3, 15)), ("6EM27.CME", date(2027, 6, 14)))
+    assert date(2027, 3, 17).weekday() == 2 and date(2027, 6, 16).weekday() == 2
+    assert 15 <= 17 <= 21 and 15 <= 16 <= 21  # the third Wednesday falls on the 15th to the 21st
+    netback = next(c for c in CASES if c.leg1_in_eur_mwh)
+    assert EURUSD_FUTURES[0][1] <= netback.expiry <= EURUSD_FUTURES[1][1]
 
 
 def test_the_three_trades_use_the_units_of_their_contracts():
@@ -170,12 +199,14 @@ def test_historical_var_of_a_long_option_is_below_its_delta_estimate():
     assert 0 < var["var_99_full_revaluation_usd"] < var["var_99_delta_usd"]
 
 
-def test_fx_forward_sensitivity_is_a_margrabe_reprice_at_the_higher_forward():
-    p, sd, a = MARGRABE, MARGRABE_SD, MARGRABE["f2"]
-    out = rr.fx_forward_sensitivity(p, case(volume=1000, leg1_in_eur_mwh=True))
-    # one point of rate gap over half a year: exp(0.005) - 1 = 0.5012521%
-    assert out["f1_change_pct"] == pytest.approx(0.5012521, abs=1e-7)
-    assert out["f1_change"] == pytest.approx(0.5012521, abs=1e-7)  # on a forward of 100
-    change = p["df"] * (black76(100.5012521, a, sd)[0] - black76(100.0, a, sd)[0])
+def test_spot_conversion_is_a_margrabe_reprice_at_the_spot_converted_forward():
+    p, sd, a = MARGRABE | {"fx": {"leg1_spot_fx": 99.0}}, MARGRABE_SD, MARGRABE["f2"]
+    out = rr.spot_conversion(p, case(volume=1000, leg1_in_eur_mwh=True))
+    assert out["f1_change"] == pytest.approx(1.0)
+    assert out["f1_change_pct"] == pytest.approx(1.0101010101, abs=1e-9)  # 100 / 99 - 1
+    at_spot = p["df"] * black76(99.0, a, sd)[0]
+    change = p["df"] * black76(100.0, a, sd)[0] - at_spot
+    assert out["price_at_spot"] == pytest.approx(at_spot, abs=1e-7)
     assert out["price_change"] == pytest.approx(change, abs=1e-7)
+    assert out["price_change_pct"] == pytest.approx(100 * change / at_spot, abs=1e-5)
     assert out["premium_change_usd"] == pytest.approx(change * 1000, abs=1e-4)

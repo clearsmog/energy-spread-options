@@ -11,15 +11,15 @@ from __future__ import annotations
 
 import argparse
 import json
-from math import exp
+from math import exp, log
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from energy_spread_options.cases import CASES, Case, leg_prices
+from energy_spread_options.cases import CASES, EURUSD_FUTURES, Case, leg_prices
 from energy_spread_options.greeks import bump_greeks, kirk_greeks
-from energy_spread_options.market import annualised_vol, pair_statistics, vol_by_block
+from energy_spread_options.market import annualised_vol, contract_close, pair_statistics, vol_by_block
 from energy_spread_options.pricing import (
     bachelier,
     bjerksund_stensland,
@@ -69,9 +69,23 @@ def inputs(case: Case, refresh: bool, asof: str | None) -> dict:
     }
     if case.leg1_in_eur_mwh:
         native = np.log(prices.leg1_native).diff().dropna().tail(WINDOW)
-        fx = np.log(prices.eurusd).diff().dropna().tail(WINDOW)
+        fx = np.log(prices.eurusd_forward).diff().dropna().tail(WINDOW)
+        (near, near_day), (far, far_day) = EURUSD_FUTURES
+        near_price, far_price = (float(contract_close(x)[:cutoff].iloc[-1]) for x in (near, far))
+        # continuously compounded USD rate less EUR rate between the two futures
+        gap = log(far_price / near_price) / ((far_day - near_day).days / 365)
         out["fx"] = {
-            "eurusd": float(last.eurusd),
+            "eurusd_forward": float(last.eurusd_forward),
+            "eurusd_spot": float(last.eurusd_spot),
+            "futures": {near: near_price, far: far_price},
+            "futures_last_trading_days": {near: near_day.isoformat(), far: far_day.isoformat()},
+            "rate_gap_between_futures": gap,
+            # what that gap alone adds from today to expiry; the rest of forward / spot is the
+            # move in EUR/USD between the ECB fixing (14:15 CET) and the futures close
+            "forward_premium_pct_at_that_gap": 100 * (exp(gap * t) - 1),
+            "forward_over_ecb_spot_pct": 100 * (float(last.eurusd_forward) / float(last.eurusd_spot) - 1),
+            "leg1_spot_fx": float(last.leg1_spot_fx),
+            "vol_leg1_spot_fx": annualised_vol(np.log(prices.leg1_spot_fx).diff().dropna().tail(WINDOW)),
             "leg1_native": float(last.leg1_native),
             "vol_leg1_eur": annualised_vol(native),
             "vol_leg1_usd": stats["vol1"],
@@ -245,25 +259,26 @@ def historical_var(p: dict, case: Case, returns: pd.DataFrame) -> dict:
     }
 
 
-def fx_forward_sensitivity(p: dict, case: Case, rate_gap: float = 0.01) -> dict:
-    """What converting the EUR leg at spot EUR/USD leaves out, per point of rate gap.
+def spot_conversion(p: dict, case: Case) -> dict:
+    """What converting the EUR leg at spot EUR/USD instead of the forward would change.
 
     The forward of a EUR futures price paid in USD at expiry is the futures
-    price times the EUR/USD forward, spot x exp((r_usd - r_eur) T). No interest
-    rates are among the inputs, so the effect is reported for a gap of
-    ``rate_gap`` (one percentage point), with the strike held.
+    price times the EUR/USD forward: the drift EUR/USD has under the USD
+    measure is the interest-rate gap, and the covariance terms of the two
+    factors cancel. The strike and the other inputs are held.
     """
     a = (p["strike"], p["s1"], p["s2"], p["rho"], p["t"], p["df"], case.kind)
-    f1 = p["f1"] * exp(rate_gap * p["t"])
+    f1_spot = p["fx"]["leg1_spot_fx"]
     base = exact(p["f1"], p["f2"], *a)
-    moved = exact(f1, p["f2"], *a)
+    at_spot = exact(f1_spot, p["f2"], *a)
     return {
-        "rate_gap": rate_gap,
-        "f1_change": f1 - p["f1"],
-        "f1_change_pct": 100 * (f1 / p["f1"] - 1),
-        "price_change": moved - base,
-        "price_change_pct": 100 * (moved - base) / base,
-        "premium_change_usd": (moved - base) * case.volume,
+        "f1_at_spot": f1_spot,
+        "f1_change": p["f1"] - f1_spot,
+        "f1_change_pct": 100 * (p["f1"] / f1_spot - 1),
+        "price_at_spot": at_spot,
+        "price_change": base - at_spot,
+        "price_change_pct": 100 * (base - at_spot) / at_spot,
+        "premium_change_usd": (base - at_spot) * case.volume,
     }
 
 
@@ -400,7 +415,7 @@ def main() -> None:
             },
         }
         if case.leg1_in_eur_mwh:
-            summary["cases"][case.key]["fx_forward_per_rate_point"] = fx_forward_sensitivity(p, case)
+            summary["cases"][case.key]["spot_conversion"] = spot_conversion(p, case)
     summary["generic"] = generic_review()
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2, default=float) + "\n")
 

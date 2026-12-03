@@ -25,6 +25,10 @@ import pandas as pd
 
 from .market import GALLONS_PER_BARREL, MWH_PER_MMBTU, contract_close, ecb_eurusd
 
+# CME EUR/USD futures either side of the netback expiry, with their last trading days
+# (two business days before the third Wednesday of the contract month).
+EURUSD_FUTURES = (("6EH27.CME", date(2027, 3, 15)), ("6EM27.CME", date(2027, 6, 14)))
+
 
 @dataclass(frozen=True)
 class Case:
@@ -90,12 +94,28 @@ CASES = [
 ]
 
 
+def eurusd_forward(expiry: date, refresh: bool = False) -> pd.Series:
+    """EUR/USD forward for ``expiry``, each day, from the two futures around it.
+
+    Interpolated between the two futures prices in the log, by calendar days:
+    a constant interest-rate gap between the two last trading days.
+    """
+    (near, near_day), (far, far_day) = EURUSD_FUTURES
+    if not near_day <= expiry <= far_day:
+        raise ValueError(f"expiry {expiry} is outside {near_day} to {far_day}")
+    w = (expiry - near_day).days / (far_day - near_day).days
+    both = pd.concat([contract_close(near, refresh), contract_close(far, refresh)], axis=1).dropna()
+    return (both[near] ** (1 - w) * both[far] ** w).rename("eurusd_forward")
+
+
 def leg_prices(case: Case, refresh: bool = False) -> pd.DataFrame:
     """Both legs in the case's unit on common trading days.
 
     ``leg2`` already includes the ratio, so the spread is leg1 - leg2.
-    TTF is converted from EUR/MWh at the ECB reference rate of the day (the
-    previous fixing on days without one).
+    TTF is converted from EUR/MWh at the EUR/USD forward for the option's
+    expiry (the previous day's on days without one), which makes ``leg1`` the
+    USD forward price of the leg. ``leg1_spot_fx`` is the same leg at the ECB
+    reference rate of the day, for comparison.
     """
     one = contract_close(case.ticker1, refresh)
     two = contract_close(case.ticker2, refresh)
@@ -104,9 +124,11 @@ def leg_prices(case: Case, refresh: bool = False) -> pd.DataFrame:
     if case.leg1_per_gallon:
         frame["leg1"] = frame.leg1_native * GALLONS_PER_BARREL
     if case.leg1_in_eur_mwh:
-        fx = ecb_eurusd(refresh).reindex(frame.index, method="ffill")
-        frame["eurusd"] = fx
-        frame["leg1"] = frame.leg1_native * fx * MWH_PER_MMBTU
+        frame["eurusd_forward"] = eurusd_forward(case.expiry, refresh).reindex(frame.index, method="ffill")
+        frame["eurusd_spot"] = ecb_eurusd(refresh).reindex(frame.index, method="ffill")
+        frame = frame.dropna(subset=["eurusd_forward"])  # days before both futures were listed
+        frame["leg1"] = frame.leg1_native * frame.eurusd_forward * MWH_PER_MMBTU
+        frame["leg1_spot_fx"] = frame.leg1_native * frame.eurusd_spot * MWH_PER_MMBTU
     frame["leg2"] = frame.leg2_native * case.ratio
     frame["spread"] = frame.leg1 - frame.leg2
     return frame

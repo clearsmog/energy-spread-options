@@ -2,8 +2,9 @@
 
 Prices are daily closes of single futures contracts (one delivery month, no
 roll) from Yahoo Finance, fetched at run time into ``data/raw`` (not
-committed: Yahoo's terms do not allow redistribution). EUR/USD is the ECB
-euro reference rate. The repo commits derived statistics only.
+committed: Yahoo's terms do not allow redistribution). EUR/USD futures come
+the same way; EUR/USD spot is the ECB euro reference rate. The repo commits
+derived statistics only.
 
 Volatilities and correlations here are historical, from daily log returns.
 Nothing in this module is an implied volatility.
