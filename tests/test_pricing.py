@@ -149,6 +149,17 @@ def test_bjerksund_stensland_is_a_lower_bound_for_calls(case):
     assert bjerksund_stensland(f1, f2, k, s1, s2, rho, t, df) <= exact(f1, f2, k, s1, s2, rho, t, df) + 1e-9
 
 
+def test_bjerksund_stensland_can_be_negative_far_out_of_the_money_at_high_correlation():
+    # the fixed exercise rule also exercises where the payoff is negative; QuantLib's engine agrees
+    f2, k = 10.0, 1.0
+    args = ((f2 + k) * exp(-0.25), f2, k, 0.30, 0.28, 0.99, 1.0, 1.0)
+    value = bjerksund_stensland(*args)
+    assert value == pytest.approx(-1.6857659653567645e-06, rel=1e-6)
+    assert exact(*args) > 0
+    ref, _ = ql_price("BjerksundStenslandSpreadEngine", *args)
+    assert value == pytest.approx(ref, abs=1e-10)
+
+
 def test_exact_handles_perfect_correlation_and_negative_total_strike():
     # rho = 1: no conditional variance, the inner value is a kinked payoff
     assert exact(12.0, 10.0, 1.0, 0.4, 0.4, 1.0, 1.0) == pytest.approx(

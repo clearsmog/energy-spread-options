@@ -42,8 +42,10 @@ def kirk_greeks(f1, f2, k, s1, s2, rho, t, df=1.0, kind="call") -> dict:
         raise ValueError("Kirk's approximation is undefined for F2 + K <= 0")
     w = f2 / a
     sig = kirk_vol(f2, k, s1, s2, rho)
+    if t <= 0 or sig <= 0:
+        raise ValueError("closed-form Greeks need t > 0 and a positive spread vol")
     rt = sqrt(t)
-    d1 = (log(f1 / a) + 0.5 * sig * sig * t) / (sig * rt)
+    d1 =(log(f1 / a) + 0.5 * sig * sig * t) / (sig * rt)
     d2 = d1 - sig * rt
     call = df * (f1 * N(d1) - a * N(d2))
     vs = df * f1 * n(d1) * rt  # d price / d sig
@@ -85,7 +87,12 @@ def bump_greeks(f1, f2, k, s1, s2, rho, t, df=1.0, kind="call", pricer=exact, re
         p(a=f1 + h1, b=f2 + h2) - p(a=f1 + h1, b=f2 - h2) - p(a=f1 - h1, b=f2 + h2) + p(a=f1 - h1, b=f2 - h2)
     ) / (4 * h1 * h2)
     dv = 1e-4
-    dr = min(1e-4, (1 - abs(rho)) / 2) or 1e-6
+    dr = 1e-4
+    if abs(rho) + dr <= 1:
+        corr = (p(r=rho + dr) - p(r=rho - dr)) / (2 * dr)
+    else:  # a central bump would leave [-1, 1]: one-sided, towards zero
+        inside = rho - dr if rho > 0 else rho + dr
+        corr = (base - p(r=inside)) / (rho - inside)
     return Greeks(
         price=base,
         delta1=(up1 - dn1) / (2 * h1),
@@ -95,5 +102,5 @@ def bump_greeks(f1, f2, k, s1, s2, rho, t, df=1.0, kind="call", pricer=exact, re
         gamma12=cross,
         vega1=(p(v1=s1 + dv) - p(v1=s1 - dv)) / (2 * dv) / 100,
         vega2=(p(v2=s2 + dv) - p(v2=s2 - dv)) / (2 * dv) / 100,
-        corr=(p(r=rho + dr) - p(r=rho - dr)) / (2 * dr) / 100,
+        corr=corr / 100,
     )

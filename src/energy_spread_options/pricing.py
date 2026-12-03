@@ -13,7 +13,7 @@ Pricers
 -------
 margrabe            exact, K = 0 only
 kirk                Kirk's approximation: F2 + K treated as one lognormal
-bjerksund_stensland the closed-form lower bound of Bjerksund and Stensland
+bjerksund_stensland Bjerksund and Stensland's closed form, never above the exact price
 exact               one-dimensional integral of a Black formula: the benchmark
 bachelier           normal model on the spread, absolute vols si * Fi
 monte_carlo         terminal simulation, antithetic, Margrabe control variate
@@ -96,8 +96,15 @@ def kirk_swapped(f1, f2, k, s1, s2, rho, t, df=1.0, kind="call"):
 def bjerksund_stensland(f1, f2, k, s1, s2, rho, t, df=1.0, kind="call"):
     """Bjerksund-Stensland closed form (as in QuantLib's spread engine).
 
-    It is the exact value of the exercise rule Kirk's formula implies, so for
-    a call it is a lower bound on the true price.
+    It is the exact value of exercising when F1(T) >= a * F2(T)^b / E[F2(T)^b],
+    with a = F2 + K and b = F2 / (F2 + K) fixed in advance (the rule Kirk's
+    formula implies). No fixed rule beats exercising when the payoff is
+    positive, so the value is never above the true price, for calls and puts.
+
+    The rule also exercises on some paths where the payoff is negative. Far
+    out of the money at high correlation those paths dominate and the formula
+    returns a negative price. It is not floored here: the port stays faithful
+    to the published formula and to QuantLib. Use ``exact`` in that region.
     """
     _check(f1, f2, s1, s2, rho, t)
     a = f2 + k

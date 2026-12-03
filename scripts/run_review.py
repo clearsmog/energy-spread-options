@@ -19,7 +19,7 @@ import pandas as pd
 
 from energy_spread_options.cases import CASES, Case, leg_prices
 from energy_spread_options.greeks import bump_greeks, kirk_greeks
-from energy_spread_options.market import annualised_vol, pair_statistics
+from energy_spread_options.market import annualised_vol, pair_statistics, vol_by_block
 from energy_spread_options.pricing import (
     bachelier,
     bjerksund_stensland,
@@ -63,6 +63,7 @@ def inputs(case: Case, refresh: bool, asof: str | None) -> dict:
         "rho": stats["rho"],
         "stats_1y": stats,
         "stats_2y": long_stats,
+        "vol_by_half_year": vol_by_block(prices.leg1, prices.leg2, WINDOW // 2, 6),
         "history_days": int(len(prices)),
         "_returns": np.log(prices[["leg1", "leg2"]]).diff().dropna().tail(2 * WINDOW),
     }
@@ -96,6 +97,8 @@ def model_prices(p: dict, kind: str) -> dict:
         "monte_carlo_variance_ratio": mc.variance_ratio,
         "monte_carlo_gap_in_stderr": (mc.price - ref) / mc.stderr,
         "kirk_spread_vol": g["spread_vol"],
+        "kirk_delta2": g["delta2"],
+        "kirk_delta2_naive": g["delta2_naive"],
     }
     for name in ("kirk", "bjerksund_stensland", "bachelier"):
         out[f"{name}_error"] = out[name] - ref
@@ -293,8 +296,17 @@ def generic_review() -> dict:
     one_year = grid[grid.t == 1.0]
     atm = one_year[one_year.region == "at_the_money"]
     otm = one_year[one_year.region == "out_of_the_money"]
+    struck = grid[grid.k_over_f2 > 0]  # both formulas are exact at K = 0
+    otm_low_rho = otm[otm.rho <= 0.7]
     return {
         "grid_rows": int(len(grid)),
+        "grid_rows_nonzero_strike": int(len(struck)),
+        "share_of_nonzero_strike_kirk_within_1pct": float((struck.kirk_rel.abs() <= 0.01).mean()),
+        "share_of_nonzero_strike_bjst_within_1pct": float((struck.bjerksund_stensland_rel.abs() <= 0.01).mean()),
+        "max_abs_kirk_error_pct_otm_1y_rho_up_to_0.7": float(100 * otm_low_rho.kirk_rel.abs().max()),
+        "max_abs_bjst_error_pct_otm_1y_rho_up_to_0.7": float(100 * otm_low_rho.bjerksund_stensland_rel.abs().max()),
+        "negative_bjst_prices_in_grid": int((grid.bjerksund_stensland < 0).sum()),
+        "negative_bjst_prices_otm_1y": int((otm.bjerksund_stensland < 0).sum()),
         "max_abs_kirk_error_pct_atm_1y": float(100 * atm.kirk_rel.abs().max()),
         "max_abs_kirk_error_pct_otm_1y": float(100 * otm.kirk_rel.abs().max()),
         "max_abs_bjst_error_pct_otm_1y": float(100 * otm.bjerksund_stensland_rel.abs().max()),

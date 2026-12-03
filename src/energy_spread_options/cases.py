@@ -6,11 +6,14 @@ All terms are invented for illustration. The structures are standard:
   barrel. NYMEX lists crack spread options on these pairs.
 * a US LNG netback option: TTF less 1.15 x Henry Hub less a strike. 115% of
   Henry Hub plus a fixed fee is the published pricing formula of US LNG
-  sale-and-purchase agreements; the strike stands for the fee and the cost
-  of shipping and regasification.
+  sale-and-purchase agreements. In a real deal the strike would be the fee
+  plus shipping and regasification, a few USD/MMBtu, which puts the option
+  deep in the money.
 
-Each option has one European expiry, before the futures expire, on the
-futures prices of that day (a swaption on a one-month spread swap).
+Each is a European option on the spread of two futures of one delivery
+month, with one expiry before the futures expire, paying on the futures
+prices of that day. The strike is the forward spread rounded to
+``strike_step``: at the money, for illustration.
 """
 
 from __future__ import annotations

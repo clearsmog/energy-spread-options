@@ -87,9 +87,18 @@ def fig_error_map(t):
     for ax, (col, name) in zip(axes, panels):
         table = sub.pivot(index="rho", columns="k_over_f2", values=col) * 100
         table = table.sort_index(ascending=False)
-        ax.imshow(table.values, cmap=cmap, norm=norm, aspect="auto")
+        # a negative model price has no meaningful percentage error: mark the cell instead
+        price = sub.pivot(index="rho", columns="k_over_f2", values=col.removesuffix("_rel")).sort_index(ascending=False)
+        negative = price.values < 0
+        ax.imshow(np.ma.masked_where(negative, table.values), cmap=cmap, norm=norm, aspect="auto")
         for i in range(table.shape[0]):
             for j in range(table.shape[1]):
+                if negative[i, j]:
+                    ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, facecolor=t["bg"], edgecolor=t["muted"],
+                                               hatch="////", linewidth=0))
+                    ax.text(j, i, "price < 0", ha="center", va="center", fontsize=8, color=t["cell"],
+                            bbox=dict(facecolor=t["bg"], edgecolor="none", pad=1.5))
+                    continue
                 ax.text(j, i, pct(table.values[i, j]), ha="center", va="center", fontsize=8, color=t["cell"])
         ax.set_xticks(range(table.shape[1]), [f"{c:g}" for c in table.columns])
         ax.set_yticks(range(table.shape[0]), [f"{r:g}" for r in table.index])

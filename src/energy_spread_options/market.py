@@ -78,11 +78,35 @@ def vol_interval(vol: float, n_obs: int, z: float = 1.96) -> tuple[float, float]
     return vol - z * se, vol + z * se
 
 
-def non_overlapping(returns: pd.DataFrame, k: int) -> pd.DataFrame:
-    """k-day log returns in non-overlapping blocks counted back from the last day."""
-    m = len(returns) // k * k
-    tail = returns.iloc[len(returns) - m :]
-    return tail.groupby(np.arange(m) // k).sum()
+def multi_day_correlation(returns: pd.DataFrame, k: int) -> tuple[float, float]:
+    """Correlation of overlapping k-day log returns, and its standard error.
+
+    Overlapping windows use every start day, so the estimate does not depend
+    on where the blocks begin. They are not independent: the standard error
+    (1 - rho^2) / sqrt(n / k - 1) counts n / k independent k-day returns.
+    """
+    sums = returns.rolling(k).sum().dropna()
+    rho = float(sums.leg1.corr(sums.leg2))
+    return rho, (1 - rho * rho) / sqrt(len(returns) / k - 1)
+
+
+def vol_by_block(leg1: pd.Series, leg2: pd.Series, block: int, blocks: int) -> list[dict]:
+    """Annualised vols of both legs in consecutive ``block``-day periods, oldest first."""
+    prices = pd.concat([leg1.rename("leg1"), leg2.rename("leg2")], axis=1).dropna()
+    returns = np.log(prices).diff().dropna().tail(block * blocks)
+    start = len(returns) % block
+    out = []
+    for i in range(start, len(returns), block):
+        part = returns.iloc[i : i + block]
+        out.append(
+            {
+                "from": part.index[0].date().isoformat(),
+                "to": part.index[-1].date().isoformat(),
+                "vol1": annualised_vol(part.leg1),
+                "vol2": annualised_vol(part.leg2),
+            }
+        )
+    return out
 
 
 def pair_statistics(leg1: pd.Series, leg2: pd.Series, window: int) -> dict:
@@ -103,8 +127,11 @@ def pair_statistics(leg1: pd.Series, leg2: pd.Series, window: int) -> dict:
         "rho": rho,
         "rho_interval": correlation_interval(rho, n_obs),
     }
+    out["rho_se"] = multi_day_correlation(returns, 1)[1]
     for k in (5, 10):
-        blocks = non_overlapping(returns, k)
-        out[f"rho_{k}d"] = float(blocks.leg1.corr(blocks.leg2))
-        out[f"n_{k}d"] = len(blocks)
+        out[f"rho_{k}d"], out[f"rho_{k}d_se"] = multi_day_correlation(returns, k)
+    # a close that is hours stale shows up as correlation with the other leg's next or previous day
+    out["rho_leg1_lags_leg2"] = float(returns.leg1.corr(returns.leg2.shift(1)))
+    out["rho_leg1_leads_leg2"] = float(returns.leg1.shift(1).corr(returns.leg2))
+    out["rho_lead_lag_se"] = 1 / sqrt(n_obs - 1)
     return out

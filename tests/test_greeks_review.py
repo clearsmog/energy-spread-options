@@ -69,3 +69,16 @@ def test_exact_is_the_reference_in_error_rows():
     grid = error_grid(10.0, 0.6, 0.5, 1.0, [0.5], [0.5])
     row = grid.iloc[0]
     assert row.exact == pytest.approx(exact(row.f1, row.f2, row.k, 0.6, 0.5, 0.5, 1.0))
+
+
+def test_bumped_correlation_sensitivity_is_one_sided_at_perfect_correlation():
+    for rho in (1.0, -1.0):
+        g = bump_greeks(12.0, 10.0, 1.0, 0.4, 0.3, rho, 1.0)
+        assert np.isfinite(g.corr) and g.corr < 0
+
+
+def test_closed_form_greeks_reject_zero_time_and_zero_spread_vol():
+    with pytest.raises(ValueError):
+        kirk_greeks(12.0, 10.0, 1.0, 0.4, 0.4, 0.5, 0.0)
+    with pytest.raises(ValueError):
+        kirk_greeks(12.0, 10.0, 0.0, 0.4, 0.4, 1.0, 1.0)

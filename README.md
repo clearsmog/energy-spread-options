@@ -2,16 +2,16 @@
 
 A spread option pays on the difference between two prices. Refining margins, LNG
 netbacks, storage and transport capacity are all spread options, so they sit inside most
-structured energy deals. This repo prices them five ways, reviews the standard desk formula
+structured energy deals. This repo implements six pricers, reviews the standard desk formula
 (Kirk's approximation) against an exact benchmark, and runs the risk numbers on three
 transactions built from public futures prices:
 
-1. **Distillate crack** – NY Harbor ULSD less WTI, June 2027, call.
-2. **Gasoline crack** – RBOB less WTI, June 2027, call.
-3. **US LNG netback** – TTF less 1.15 × Henry Hub, May 2027, call.
+1. **Distillate crack** – NY Harbor ULSD less WTI, June 2027 futures, call.
+2. **Gasoline crack** – RBOB less WTI, June 2027 futures, call.
+3. **US LNG netback** – TTF less 1.15 × Henry Hub, May 2027 futures, call.
 
 Personal build, public data only, invented deal terms. Built with AI coding agents
-(Claude Code). 89 pytest tests. The Kirk functions also ship as an Excel VBA module.
+(Claude Code). 95 pytest tests. The Kirk functions also ship as an Excel VBA module.
 
 ## Results at a glance
 
@@ -19,12 +19,12 @@ Personal build, public data only, invented deal terms. Built with AI coding agen
 |---|---|
 | Is the benchmark right? | The one-dimensional integral matches QuantLib's integration engine to **1e-7** and Monte Carlo to within **1 standard error** on all three trades |
 | Is Kirk good enough at the money? | Yes. Error is **0.01%**, **0.06%** and **0.0004%** of the price on the three trades |
-| Where does Kirk fail? | Out of the money at high correlation. On the distillate crack the error is **+4.0%** at a strike 1.25 × the forward spread, **+15%** at 1.5 × and **+72%** at 2 ×. Bjerksund-Stensland stays within **1.5%** up to 1.5 × |
+| Where does Kirk fail? | Out of the money at high correlation. On the distillate crack the error is **+4.0%** at a strike 1.25 × the forward spread, **+15%** at 1.5 × and **+72%** at 2 ×. Bjerksund-Stensland is **0.3%** low at 1.25 × and **1.4%** low at 1.5 × |
 | What does Kirk do to correlation? | Exact prices at one flat correlation of 0.883 read back through Kirk as **0.876 to 0.940** across strikes: a skew that is not in the model |
 | What matters more than the formula? | The inputs. The 95% sampling interval of the long-leg volatility moves the price by **±13%**, **±16%** and **±9%**; one or two years of history changes it by **20%**, **15%** and **23%** |
 | What is the LNG netback option, in risk terms? | A TTF option. Henry Hub × 1.15 is 14% of the TTF price, so correlation and Henry Hub volatility move the price by under **1%** |
 | Does delta-gamma work for stress? | No. On the crack options a ±10% move in each leg leaves delta-gamma up to **USD 0.6m** and **USD 1.7m** away from full revaluation, on premiums of USD 2.8m and 1.4m |
-| A common mistake | The short-leg delta is not −N(d2) when the strike is not zero. On the distillate crack the textbook form gives −0.472 against −0.494: **4.5%** of the crude hedge missing |
+| A common mistake | The short-leg delta is not −N(d2) when the strike is not zero. On the distillate crack the textbook form gives −0.472, Kirk's full delta −0.489 and the exact integral −0.494: the textbook form leaves out **3.6%** of Kirk's own crude hedge and **4.5%** of the exact one |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/strike-ladder-dark.svg">
@@ -45,7 +45,7 @@ volatility, so every pricer takes h × F2 as its second future.
 |---|---|
 | Margrabe | Exact for K = 0 (an exchange option) |
 | Kirk | Treats F2 + K as one lognormal with volatility σ2 × F2 / (F2 + K), then applies Margrabe. Exact at K = 0, undefined when F2 + K ≤ 0 |
-| Bjerksund-Stensland | The exact value of the exercise rule Kirk's formula implies. For a call it is a lower bound |
+| Bjerksund-Stensland | The exact value of the fixed exercise rule Kirk's formula implies, so never above the exact price. Far out of the money at high correlation it turns negative (section 2) |
 | Exact integral | Given F2(T), F1(T) is lognormal, so the inner expectation is a Black formula. One Gaussian integral remains, done by adaptive quadrature. The benchmark |
 | Bachelier | Normal model on the spread with absolute vols σi × Fi. A different model, shown for comparison |
 | Monte Carlo | Terminal simulation with antithetic draws and the K = 0 payoff as control variate. A second check on the integral |
@@ -68,10 +68,14 @@ those same contracts. No free source of implied volatility for these options was
 | Gasoline crack | 110.36 | 77.35 | 33.01 USD/bbl | 33.00 | 30 Apr 2027 | 24.5% / 25.3% | 0.936 | 500,000 bbl |
 | LNG netback | 20.43 | 2.85 (1.15 × 2.48) | 17.58 USD/MMBtu | 17.50 | 31 Mar 2027 | 49.2% / 17.1% | 0.226 | 3,400,000 MMBtu |
 
-Each option has one European expiry before the futures expire and pays on that day's
-futures prices: an option on a one-month spread swap. The 1.15 ratio follows the published
-pricing formula of US LNG sale-and-purchase agreements (115% of Henry Hub plus a fixed
-fee). Discounting uses a flat 4% rate, an assumption.
+Each trade is a European option on the spread of two futures of one delivery month: June
+2027 for the cracks, May 2027 for the netback. It expires on the date in the table, before
+the futures do, and pays on that day's futures prices. Strikes are the forward spread
+rounded: at the money, for illustration. The 1.15 ratio follows the published pricing
+formula of US LNG sale-and-purchase agreements (115% of Henry Hub plus a fixed fee). A
+real netback strike would be that fee plus shipping and regasification, far below the
+forward spread, so the real option is deep in the money. Discounting uses a flat 4% rate,
+an assumption.
 
 ## 1. Pricers and their checks
 
@@ -96,11 +100,20 @@ three trades. It works best where the strike is small against the option's volat
 </picture>
 
 The maps use oil-like vols (30% and 28%), one year to expiry, and calls 22% out of the
-money. Kirk stays within about 1% up to a correlation of 0.7 and overprices more and more
-above it. Bjerksund-Stensland errs the other way and by far less, until the top row, where the
-option is nearly worthless and a percentage of its price stops being a useful measure.
-Across the whole grid (576 options: three maturities, in, at and out of the money), Kirk
-is within 1% of the exact price on **81%** of points and Bjerksund-Stensland on **90%**.
+money. Up to a correlation of 0.7 Kirk stays within **2.4%** and Bjerksund-Stensland within
+**0.6%**. Above it Kirk overprices more and more; Bjerksund-Stensland errs the other way
+and by far less.
+
+In the two hatched cells the Bjerksund-Stensland price is negative. The formula values a
+fixed exercise rule, and that rule also exercises on paths where the payoff is negative.
+Far out of the money at high correlation those paths outweigh the rest. The exact prices
+in those cells are close to zero. The pricer does not floor the result: it follows the
+published formula and matches QuantLib there too, and a test pins the case.
+
+The full grid has 576 options: three maturities, in, at and out of the money. Both formulas
+are exact at K = 0. On the 504 options with a non-zero strike, Kirk is within 1% of the
+exact price on **79%** and Bjerksund-Stensland on **88%**. Bjerksund-Stensland is negative
+on 7 of them.
 
 Three more findings:
 
@@ -138,8 +151,10 @@ and the correlation is low, so Kirk's lognormal shortcut costs nothing.
 
 **Review conclusion.** Kirk is acceptable for at-the-money and in-the-money crack options
 and for the netback structure at every strike tested. For crack options struck more than
-10% above the forward spread, use Bjerksund-Stensland or the integral. Never carry a
-Kirk-implied correlation from one strike to another.
+10% above the forward spread, Bjerksund-Stensland holds to about 1.25 × (0.3% and 0.5% low
+on the two cracks). Beyond that use the integral: at 1.5 × Bjerksund-Stensland is 1.4% and
+3.8% low, at 2 × 21% and 71%. Never carry a Kirk-implied correlation from one strike to
+another.
 
 ## 4. Input risk against formula risk
 
@@ -148,8 +163,8 @@ Kirk-implied correlation from one strike to another.
   <img alt="Bar chart on a log scale comparing Kirk's approximation error with the price range from the sampling error of correlation and of long-leg volatility, for the three trades" src="docs/img/parameter-risk-light.svg">
 </picture>
 
-Half-width of the price range from the 95% sampling interval of each input (250 days),
-as a share of the price:
+Half-width of the price range from the 95% sampling interval of each input (250 days,
+normal returns assumed, so the true intervals are wider), as a share of the price:
 
 | Trade | Kirk's error | Correlation | Long-leg vol | Short-leg vol | 2 years of history instead of 1 |
 |---|---|---|---|---|---|
@@ -157,11 +172,32 @@ as a share of the price:
 | Gasoline crack | 0.059% | 6.7% (0.92 to 0.95) | 16.5% | 7.8% | −14.5% |
 | LNG netback | 0.0004% | 0.6% (0.10 to 0.34) | 8.6% | 0.1% | −23.4% |
 
-The choice of window moves the price more than anything else: 2026 was a volatile year,
-so one-year vols sit well above two-year vols. Asynchronous closes are a second input
-question for the netback: TTF and Henry Hub settle hours apart, and the correlation is
-0.23 on daily returns, 0.14 on 5-day and 0.12 on 10-day non-overlapping returns. The
-price barely reacts, which is the point of the next section.
+The choice of window moves the price more than anything else, because one-year vols sit
+well above two-year vols. Two effects are mixed in that gap. 2026 was a volatile year, and
+a fixed contract gets more volatile as it nears expiry (the Samuelson effect): the
+two-year window reaches back to when these contracts were two and a half years from
+expiry. Annualised vol of each contract by half-year:
+
+| Half-year to | ULSD | RBOB | WTI | TTF | Henry Hub |
+|---|---|---|---|---|---|
+| 31 May 2024 | 13.8% | 15.0% | 11.3% | 18.9% | 15.9% |
+| 27 Nov 2024 | 17.4% | 18.8% | 16.0% | 15.9% | 12.7% |
+| 30 May 2025 | 15.7% | 17.1% | 16.4% | 21.9% | 15.5% |
+| 26 Nov 2025 | 16.5% | 15.5% | 15.1% | 15.9% | 9.6% |
+| 29 May 2026 | 25.8% | 23.6% | 24.6% | 55.2% | 17.0% |
+| 25 Nov 2026 | 27.6% | 25.4% | 26.1% | 42.6% | 17.3% |
+
+Vols show no trend over the first four half-years and step up in the last two. That points
+to the calendar more than to maturity, but one contract cannot separate the two, and the
+option's life covers shorter maturities than any day in the sample.
+
+Asynchronous closes are a second input question for the netback, since TTF and Henry Hub
+trade in different time zones. This sample shows no sign of it. The correlation is 0.23 on
+daily returns (standard error 0.06), 0.21 on overlapping 5-day returns (0.14) and 0.22 on
+overlapping 10-day returns (0.19). The correlation of TTF with Henry Hub's move one day
+earlier is +0.08 and with its move one day later −0.10 (0.06). None of these differences
+is significant, and the price barely reacts to correlation, which is the point of the
+next section.
 
 Converting TTF at the daily ECB rate folds EUR/USD into the long leg. Its vol is 50.5%
 in EUR/MWh and 49.2% in USD/MMBtu; EUR/USD vol is 5.6% with a correlation of −0.29 to
@@ -169,9 +205,10 @@ TTF. The currency effect is about one vol point.
 
 ## 5. Greeks, stress and VaR
 
-Position Greeks for a long position, from bumps of the exact integral:
+Greeks for a long position, from bumps of the exact integral. Deltas are per unit; vegas
+and the correlation sensitivity are for the whole position:
 
-| Per unit move | Distillate crack | Gasoline crack | LNG netback |
+| Greek | Distillate crack | Gasoline crack | LNG netback |
 |---|---|---|---|
 | Delta, long leg | +0.517 | +0.509 | +0.555 |
 | Delta, short leg | −0.494 | −0.494 | −0.449 |
@@ -195,8 +232,8 @@ narrow the spread's volatility.
 | −10% | +0.2 | −1.4 | −2.3 | −2.7 | −2.8 |
 | −20% | −2.3 | −2.7 | −2.8 | −2.8 | −2.8 |
 
-Moves along the diagonal, where both legs move together, are the smallest. The large
-numbers are where the legs part, which a correlation of 0.88 makes rare and a supply shock makes
+Along the diagonal, where both legs move by the same percentage, the P&L stays between
+−2.3 and +4.3. The large numbers are where the legs part, which a correlation of 0.88 makes rare and a supply shock makes
 real. Inside ±10% a delta-gamma estimate with the cross-gamma term is already up to
 USD 0.6m from full revaluation (gasoline: USD 1.7m), so stress and VaR on these
 positions need full revaluation.
@@ -229,7 +266,9 @@ sensitivities): largest difference from the Python values **5e-13**.
   prices and multi-month strips are not covered.
 - Deterministic conversion of TTF at the day's ECB rate; no forward FX curve.
 - The flat 4% discount rate is an assumption. Deal terms are invented.
-- VaR holds vols, correlation and time fixed and uses 500 days.
+- VaR holds vols, correlation and time fixed and uses 500 days. The older scenarios are
+  moves of the same contracts further from expiry and in a calmer period (section 4), so
+  they are smaller than moves at today's maturity.
 - Yahoo closes are not exchange settlement files. `TTFK27.NYM` is the NYMEX-listed TTF
   contract.
 
@@ -237,7 +276,7 @@ sensitivities): largest difference from the Python values **5e-13**.
 
 ```bash
 uv sync
-uv run pytest                              # 89 tests, needs QuantLib (dev dependency)
+uv run pytest                              # 95 tests, needs QuantLib (dev dependency)
 uv run python scripts/run_review.py --refresh --asof 2026-11-25   # fetch prices, write output/
 uv run python scripts/figures.py           # docs/img/*.svg
 uv run python scripts/vba_vectors.py       # tests/vba_vectors.csv
@@ -249,7 +288,7 @@ uv run python scripts/vba_vectors.py       # tests/vba_vectors.csv
 | `src/energy_spread_options/greeks.py` | closed-form Kirk Greeks, bumped Greeks for any pricer |
 | `src/energy_spread_options/review.py` | error grids, Kirk-implied correlation |
 | `src/energy_spread_options/market.py`, `cases.py` | data, statistics, the three trades |
-| `output/summary.json` | every number in this README |
+| `output/` | every number in this README: `summary.json` and the CSV tables |
 
 ## References
 
